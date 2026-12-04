@@ -12,7 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->trustProxies(at: '*');
+        // Tek giriş (dianorapanel.com). PANEL_LOGIN_URL boşsa (local) kontrol yapılmaz.
+        $middleware->web(append: [
+            \App\Http\Middleware\PanelOturumu::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
