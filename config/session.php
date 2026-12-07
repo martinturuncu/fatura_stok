@@ -228,6 +228,8 @@ return [
     |
     */
 
-    'serialization' => 'json',
+    // Ortak oturum (*.dianorapanel.com): siparis/main Laravel 12, oturumu 'php' biçiminde yazıyor.
+    // Aynı biçim olmazsa bu uygulama oturumu okuyamaz ve sürekli login'e yönlendirir.
+    'serialization' => env('SESSION_SERIALIZATION', 'php'),
 
 ];
