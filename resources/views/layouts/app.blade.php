@@ -17,6 +17,10 @@
             <a href="{{ route('fatura.create') }}">+ Fatura</a>
             <a href="{{ route('pusula.create') }}">+ Gider Pusulası</a>
             <a class="btn btn-birincil" href="{{ route('fatura.yukle') }}">📄 PDF Yükle</a>
+            @if(config('panel.login_url'))
+                {{-- Tek giriş: dianorapanel.com portalına dönüş (sadece canlıda görünür) --}}
+                <a href="{{ preg_replace('#/login/?$#', '', config('panel.login_url')) }}" title="Dianora Panel">⬅ Panel</a>
+            @endif
         </div>
     </div>
 </nav>
