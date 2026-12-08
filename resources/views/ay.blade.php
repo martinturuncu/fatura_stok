@@ -289,8 +289,8 @@
     </section>
 
     {{-- ======================= 5) ELDEKİ STOK ======================= --}}
-    @if ($eldekiStok['satirlar']->isNotEmpty() || $eldekiStok['baslangic_has'] != 0)
-        <section class="bolum">
+    @if ($eldekiStok['satirlar']->isNotEmpty() || $eldekiStok['baslangic_has'] != 0 || $eldekiStok['duzeltme'])
+        <section class="bolum" id="eldeki-stok">
             <h2>ELDEKİ STOK <a class="btn btn-kucuk" href="{{ route('stok.show') }}">Başlangıç stoğunu düzenle</a></h2>
             <div class="tablo-kaydir">
                 <table class="mini-tablo">
@@ -320,6 +320,24 @@
                     <tr>
                         <td colspan="5">+ ÖNCEKİ AYDAN DEVİR (HAS)</td>
                         <td class="s">{{ sayi($eldekiStok['baslangic_has']) }}</td>
+                    </tr>
+                    <tr class="duzeltme-satir">
+                        <td colspan="5">
+                            <form method="post" action="{{ route('stok.duzeltme', ['yil' => $yil, 'ay' => $ay]) }}" class="duzeltme-form">
+                                @csrf
+                                <span>± HAS DÜZELTME</span>
+                                <input type="text" name="has" inputmode="decimal" placeholder="+2,50 / -1,25"
+                                       value="{{ $eldekiStok['duzeltme'] ? rtrim(rtrim(number_format($eldekiStok['duzeltme']->has_gram, 4, ',', ''), '0'), ',') : '' }}"
+                                       title="Bu ayın toplam has'ına eklenecek değer. Eksi için başına - koyun. Silmek için boş bırakıp kaydedin.">
+                                <input type="text" name="aciklama" maxlength="255" placeholder="Açıklama (sayım farkı, fire...)"
+                                       value="{{ $eldekiStok['duzeltme']->aciklama ?? '' }}">
+                                <button type="submit" class="btn btn-kucuk">Kaydet</button>
+                            </form>
+                            @error('has')<div class="negatif">{{ $message }}</div>@enderror
+                        </td>
+                        <td class="s @if($eldekiStok['duzeltme_has'] < 0) negatif @endif">
+                            {{ $eldekiStok['duzeltme_has'] > 0 ? '+' : '' }}{{ sayi($eldekiStok['duzeltme_has']) }}
+                        </td>
                     </tr>
                     <tr>
                         <td colspan="5">TOPLAM ELDEKİ HAS</td>

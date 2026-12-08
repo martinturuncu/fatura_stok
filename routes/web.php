@@ -21,6 +21,8 @@ Route::get('/yil/{yil}', [YilController::class, 'show'])
 // Stok
 Route::get('/stok', [StokController::class, 'show'])->name('stok.show');
 Route::post('/stok', [StokController::class, 'kaydet'])->name('stok.kaydet');
+Route::post('/stok/duzeltme/{yil}/{ay}', [StokController::class, 'duzeltme'])
+    ->whereNumber('yil')->whereNumber('ay')->name('stok.duzeltme');
 
 // PDF yükleme
 Route::get('/fatura/yukle', [FaturaYukleController::class, 'form'])->name('fatura.yukle');

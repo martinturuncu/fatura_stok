@@ -297,3 +297,13 @@ label.satir-ici.kalin { font-size: 14px; font-weight: 700; }
     .bolum { border: none; padding: 0; }
     body { background: #fff; }
 }
+
+/* Eldeki stok: aylık has düzeltme satırı */
+.duzeltme-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; }
+.duzeltme-form span { margin-right: 4px; }
+.duzeltme-form input {
+    padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px;
+    font: inherit; font-weight: 400; font-size: 13px; background: #fff;
+}
+.duzeltme-form input[name="has"] { width: 120px; text-align: right; }
+.duzeltme-form input[name="aciklama"] { flex: 1; min-width: 160px; }

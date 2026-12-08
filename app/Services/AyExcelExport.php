@@ -190,6 +190,14 @@ class AyExcelExport
             X::m('', X::TOPLAM_METIN), X::m('', X::TOPLAM_METIN), X::m('', X::TOPLAM_METIN),
             X::n($eldeki['baslangic_has'], X::TOPLAM_SAYI),
         ]);
+        if (($eldeki['duzeltme_has'] ?? 0) != 0) {
+            $aciklama = $eldeki['duzeltme']?->aciklama;
+            $x->satir([
+                X::m('± HAS DÜZELTME' . ($aciklama ? ' (' . $aciklama . ')' : ''), X::TOPLAM_METIN), X::m('', X::TOPLAM_METIN),
+                X::m('', X::TOPLAM_METIN), X::m('', X::TOPLAM_METIN), X::m('', X::TOPLAM_METIN),
+                X::n($eldeki['duzeltme_has'], X::TOPLAM_SAYI),
+            ]);
+        }
         $x->satir([
             X::m('TOPLAM ELDEKİ HAS', X::TOPLAM_METIN), X::m('', X::TOPLAM_METIN),
             X::m('', X::TOPLAM_METIN), X::m('', X::TOPLAM_METIN), X::m('', X::TOPLAM_METIN),

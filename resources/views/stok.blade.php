@@ -47,6 +47,13 @@
                         <td colspan="4"></td>
                         <td class="s">{{ sayi($durum['baslangic_has']) }}</td>
                     </tr>
+                    @if ($durum['duzeltme_has'] != 0)
+                        <tr>
+                            <td>± HAS DÜZELTMELERİ (TÜM AYLAR)</td>
+                            <td colspan="4"></td>
+                            <td class="s @if($durum['duzeltme_has'] < 0) negatif @endif">{{ sayi($durum['duzeltme_has']) }}</td>
+                        </tr>
+                    @endif
                     <tr>
                         <td>TOPLAM ELDEKİ HAS</td>
                         <td colspan="4"></td>

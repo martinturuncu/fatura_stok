@@ -5,13 +5,15 @@ namespace App\Services;
 use App\Models\GiderPusulasi;
 use App\Models\InvoiceKalem;
 use App\Models\StokBaslangic;
+use App\Models\StokDuzeltme;
 
 /**
  * Eldeki stok: hareketler ayar bazında (Gelen fatura + İade − Satış),
  * başlangıç stoğu tek bir has değeri olarak toplama eklenir.
  *
  * Ay verilirse yalnızca o ayın hareketleri satırlarda görünür; önceki
- * ayların bakiyesi (başlangıç + önceki hareketler) "devir" olarak eklenir.
+ * ayların bakiyesi (başlangıç + önceki hareketler + önceki düzeltmeler) "devir" olarak eklenir.
+ * O ayın has düzeltmesi (+ / −) en sonda toplama eklenir ve sonraki aylara devirle geçer.
  */
 class StokDurumu
 {
@@ -22,12 +24,15 @@ class StokDurumu
         if ($yil === null || $ay === null) {
             $satirlar = $this->hareketler(null, null);
             $hareketHas = (float) $satirlar->sum('mevcut_has');
+            $duzeltmeHas = StokDuzeltme::toplam();
 
             return [
                 'satirlar' => $satirlar,
                 'baslangic_has' => $baslangicHas,
                 'hareket_has' => $hareketHas,
-                'toplam_has' => $baslangicHas + $hareketHas,
+                'duzeltme_has' => $duzeltmeHas,
+                'duzeltme' => null,
+                'toplam_has' => $baslangicHas + $hareketHas + $duzeltmeHas,
             ];
         }
 
@@ -38,13 +43,18 @@ class StokDurumu
         $oncekiHas = (float) $this->hareketler(null, $bas)->sum('mevcut_has');
         $satirlar = $this->hareketler($bas, $sonrakiAy);
         $hareketHas = (float) $satirlar->sum('mevcut_has');
-        $devirHas = $baslangicHas + $oncekiHas;
+        $devirHas = $baslangicHas + $oncekiHas + StokDuzeltme::oncekilerToplami($yil, $ay);
+
+        $duzeltme = StokDuzeltme::ayin($yil, $ay);
+        $duzeltmeHas = (float) ($duzeltme?->has_gram ?? 0);
 
         return [
             'satirlar' => $satirlar,
             'baslangic_has' => $devirHas,
             'hareket_has' => $hareketHas,
-            'toplam_has' => $devirHas + $hareketHas,
+            'duzeltme_has' => $duzeltmeHas,
+            'duzeltme' => $duzeltme,
+            'toplam_has' => $devirHas + $hareketHas + $duzeltmeHas,
         ];
     }
 
