@@ -25,6 +25,10 @@ Route::post('/stok', [StokController::class, 'kaydet'])->name('stok.kaydet');
 // PDF yükleme
 Route::get('/fatura/yukle', [FaturaYukleController::class, 'form'])->name('fatura.yukle');
 Route::post('/fatura/yukle', [FaturaYukleController::class, 'upload'])->name('fatura.yukle.post');
+// Çok dosya: tarayıcı 20'şerli parçalar halinde gönderir (sunucu limiti max_file_uploads=20)
+Route::post('/fatura/yukle/parca', [FaturaYukleController::class, 'parca'])->name('fatura.yukle.parca');
+Route::get('/fatura/yukle/onizleme/{id}', [FaturaYukleController::class, 'onizleme'])
+    ->where('id', '[A-Za-z0-9-]{8,64}')->name('fatura.yukle.onizleme');
 Route::post('/fatura/yukle/kaydet', [FaturaYukleController::class, 'kaydet'])->name('fatura.yukle.kaydet');
 Route::post('/pusula/yukle/kaydet', [FaturaYukleController::class, 'kaydetPusula'])->name('pusula.yukle.kaydet');
 

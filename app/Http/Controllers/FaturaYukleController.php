@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Services\FaturaPdfParser;
 use App\Services\PusulaPdfParser;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -34,14 +35,71 @@ class FaturaYukleController extends Controller
         $this->eskiTmpDosyalariniTemizle();
 
         $yon = $request->input('yon');
+        $rows = $this->satirlar($request->file('pdfler'), $yon, $parser, $pusulaParser);
 
+        return $this->onizlemeView($yon, $rows);
+    }
+
+    /**
+     * Parça parça yükleme: sunucu tek istekte en fazla 20 dosya kabul ediyor (max_file_uploads,
+     * paylaşımlı hostingte değiştirilemiyor). Tarayıcı dosyaları 20'şerli gruplar halinde buraya
+     * gönderir; okunan satırlar önbellekte birikir, sonunda onizleme() hepsini tek tabloda gösterir.
+     */
+    public function parca(Request $request, FaturaPdfParser $parser, PusulaPdfParser $pusulaParser)
+    {
+        $request->validate([
+            'yukleme_id' => ['required', 'string', 'regex:/^[A-Za-z0-9-]{8,64}$/'],
+            'yon' => ['required', Rule::in(['satis', 'gelen', 'pusula'])],
+            'pdfler' => ['required', 'array', 'min:1'],
+            'pdfler.*' => ['file', $request->input('yon') === 'pusula' ? 'mimes:pdf,xlsx' : 'mimes:pdf', 'max:51200'],
+        ], [
+            'pdfler.*.mimes' => 'Yalnızca PDF (gider pusulasında ayrıca Excel .xlsx) yüklenebilir.',
+        ], ['pdfler' => 'dosyalar']);
+
+        $this->eskiTmpDosyalariniTemizle();
+
+        $yon = $request->input('yon');
+        $anahtar = 'fatura_yukleme:' . $request->input('yukleme_id');
+        $yeni = $this->satirlar($request->file('pdfler'), $yon, $parser, $pusulaParser);
+
+        $kayit = Cache::get($anahtar, ['yon' => $yon, 'rows' => []]);
+        $kayit['yon'] = $yon;
+        $kayit['rows'] = array_merge($kayit['rows'], $yeni);
+        Cache::put($anahtar, $kayit, now()->addDay());
+
+        return response()->json(['ok' => true, 'toplam' => count($kayit['rows'])]);
+    }
+
+    /** Parça parça yüklenen dosyaların toplu önizlemesi. */
+    public function onizleme(string $id)
+    {
+        $kayit = Cache::get('fatura_yukleme:' . $id);
+
+        if (! $kayit) {
+            return redirect()->route('fatura.yukle')
+                ->with('hatalar', ['Yükleme bulunamadı ya da süresi doldu, dosyaları tekrar yükleyin.']);
+        }
+
+        return $this->onizlemeView($kayit['yon'], $kayit['rows']);
+    }
+
+    private function onizlemeView(string $yon, array $rows)
+    {
+        return $yon === 'pusula'
+            ? view('yukle.onizleme_pusula', ['rows' => $rows])
+            : view('yukle.onizleme', ['rows' => $rows, 'yon' => $yon]);
+    }
+
+    /** Dosyaları okuyup önizleme satırlarını üretir (fatura ya da pusula). */
+    private function satirlar(array $files, string $yon, FaturaPdfParser $parser, PusulaPdfParser $pusulaParser): array
+    {
         if ($yon === 'pusula') {
-            return $this->pusulaOnizleme($request, $pusulaParser);
+            return $this->pusulaSatirlari($files, $pusulaParser);
         }
 
         $rows = [];
 
-        foreach ($request->file('pdfler') as $file) {
+        foreach ($files as $file) {
             $tmpPath = $file->store('faturalar/tmp');
 
             try {
@@ -70,7 +128,7 @@ class FaturaYukleController extends Controller
             ];
         }
 
-        return view('yukle.onizleme', ['rows' => $rows, 'yon' => $yon]);
+        return $rows;
     }
 
     /** Önizlemede onaylanan satırları kaydeder. */
@@ -168,12 +226,12 @@ class FaturaYukleController extends Controller
         return $hedef->with('basari', $mesaj)->with('hatalar', $hatalar);
     }
 
-    /** Gider pusulası PDF'lerini / Excel listelerini parse edip önizleme gösterir. */
-    private function pusulaOnizleme(Request $request, PusulaPdfParser $parser)
+    /** Gider pusulası PDF'lerini / Excel listelerini okuyup önizleme satırlarını üretir. */
+    private function pusulaSatirlari(array $files, PusulaPdfParser $parser): array
     {
         $rows = [];
 
-        foreach ($request->file('pdfler') as $file) {
+        foreach ($files as $file) {
             $ad = $file->getClientOriginalName();
 
             // Excel listesi: her satır ayrı pusula olarak önizlemeye girer
@@ -215,7 +273,7 @@ class FaturaYukleController extends Controller
             ];
         }
 
-        return view('yukle.onizleme_pusula', ['rows' => $rows]);
+        return $rows;
     }
 
     private function pusulaMukerrerMi(array $data): bool

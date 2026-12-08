@@ -222,6 +222,69 @@ document.querySelectorAll('.onizleme-kalemler').forEach(function (govde) {
         if (e.target !== girdi) girdi.click();
     });
 
+    // Sunucu tek istekte en fazla 20 dosya kabul ediyor (max_file_uploads). Dosyaları
+    // 20'şerli parçalar halinde sırayla gönder, sonra toplu önizlemeye geç.
+    var form = document.getElementById('yukle-form');
+    var PARCA = 20;
+    if (form && form.dataset.parcaUrl && window.fetch && window.FormData) {
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!dosyalar.length) return;
+
+            var id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+            var token = form.querySelector('input[name="_token"]').value;
+            var yon = form.querySelector('select[name="yon"]').value;
+            var toplam = dosyalar.length;
+            var gonderilen = 0;
+
+            gonder.disabled = true;
+            sayac.textContent = 'Yükleniyor: 0 / ' + toplam;
+
+            function sonraki() {
+                if (gonderilen >= toplam) {
+                    sayac.textContent = 'Tamamlandı, önizleme açılıyor...';
+                    window.location.href = form.dataset.onizlemeUrl.replace('__ID__', id);
+                    return;
+                }
+
+                var parca = dosyalar.slice(gonderilen, gonderilen + PARCA);
+                var fd = new FormData();
+                fd.append('_token', token);
+                fd.append('yon', yon);
+                fd.append('yukleme_id', id);
+                parca.forEach(function (f) { fd.append('pdfler[]', f, f.name); });
+
+                fetch(form.dataset.parcaUrl, {
+                    method: 'POST',
+                    body: fd,
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                }).then(function (r) {
+                    return r.json().catch(function () { return {}; }).then(function (j) {
+                        if (!r.ok) {
+                            var mesaj = (j && j.message) ? j.message : ('Sunucu hatası (' + r.status + ')');
+                            if (j && j.errors) {
+                                mesaj = Object.keys(j.errors).map(function (k) { return j.errors[k].join(' '); }).join('\n');
+                            }
+                            throw new Error(mesaj);
+                        }
+                        return j;
+                    });
+                }).then(function () {
+                    gonderilen += parca.length;
+                    sayac.textContent = 'Yükleniyor: ' + gonderilen + ' / ' + toplam;
+                    sonraki();
+                }).catch(function (err) {
+                    alert('Yükleme yarıda kaldı (' + gonderilen + ' / ' + toplam + ' dosya gönderildi):\n' + err.message);
+                    gonder.disabled = false;
+                    sayac.textContent = toplam + ' dosya seçildi';
+                });
+            }
+
+            sonraki();
+        });
+    }
+
     girdi.addEventListener('change', function () {
         ekle(girdi.files);
     });
